@@ -39,8 +39,7 @@ templates = Jinja2Templates(directory="templates")
 #   환경 변수로 관리합니다.
 # ---------------------------------------------------------------
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key")
-# ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-# TODO: app.add_middleware(...) 로 SessionMiddleware 를 등록하세요
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
 # ---------------------------------------------------------------
 # [STEP 2] 비밀번호 해시 도우미
@@ -51,13 +50,11 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def get_password_hash(password: str) -> str:
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 2: pwd_context.hash()")
+    return pwd_context.hash(password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 2: pwd_context.verify()")
+    return pwd_context.verify(plain_password, hashed_password)
 
 
 # DB 연결 (LAB 1 과 동일)
@@ -78,19 +75,21 @@ Base = declarative_base()
 # ---------------------------------------------------------------
 class User(Base):
     __tablename__ = "users"
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     id = Column(Integer, primary_key=True, index=True)
-    # TODO: username, email, hashed_password 컬럼
+    username = Column(String(100), unique=True, index=True)
+    email = Column(String(200))
+    hashed_password = Column(String(512))
 
 
 class UserCreate(BaseModel):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: username: str, email: str, password: str
+    username: str
+    email: str
+    password: str
 
 
 class UserLogin(BaseModel):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: username: str, password: str
+    username: str
+    password: str
 
 
 # 메모 모델과 스키마 (LAB 1 과 동일)
@@ -137,8 +136,12 @@ def get_db():
 # ---------------------------------------------------------------
 @app.post("/signup")
 def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 회원가입")
+    hashed = get_password_hash(signup_data.password)
+    new_user = User(username=signup_data.username, email=signup_data.email, hashed_password=hashed)
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user) # commit 후 DB가 매긴 id 를 받아오기 위해
+    return {"message": "Account created successfully", "user_id": new_user.id}
 
 
 # ---------------------------------------------------------------
@@ -152,8 +155,9 @@ def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------
 @app.post("/login")
 def login(request: Request, signin_data: UserLogin, db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 5: 로그인")
+    user = username
+    if user 
+
 
 
 # ---------------------------------------------------------------

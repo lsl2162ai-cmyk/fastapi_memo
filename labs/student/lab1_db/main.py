@@ -52,9 +52,9 @@ Base = declarative_base()
 # ---------------------------------------------------------------
 class Memo(Base):
     __tablename__ = "memo"
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     id = Column(Integer, primary_key=True, index=True)
-    # TODO: title(String 100), content(String 1000) 컬럼을 추가하세요
+    title  = Column(String(100))
+    content = Column(String(1000))
 
 
 # ---------------------------------------------------------------
@@ -66,13 +66,13 @@ class Memo(Base):
 #   모델(Memo)은 'DB 테이블', 스키마는 'HTTP 로 오가는 JSON' 입니다. 둘은 다릅니다!
 # ---------------------------------------------------------------
 class MemoCreate(BaseModel):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: title: str, content: str
+    title: str
+    content: str
 
 
 class MemoUpdate(BaseModel):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: title: str | None = None, content: str | None = None
+    title: str | None = None
+    content: str | None = None
 
 
 class MemoOut(BaseModel):
@@ -95,8 +95,11 @@ Base.metadata.create_all(bind=engine)
 #   라우트 함수에서  db: Session = Depends(get_db)  로 받아 씁니다.
 # ---------------------------------------------------------------
 def get_db():
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 3: SessionLocal() 을 yield 하고 finally 에서 close")
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 # ---------------------------------------------------------------
@@ -107,9 +110,11 @@ def get_db():
 # ---------------------------------------------------------------
 @app.post("/memos/", response_model=MemoOut)
 def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 메모 생성")
-
+    new_memo = Memo(title=memo.title, content=memo.content) #받은 메모 값으로 메모객체만듬
+    db.add(new_memo)#add로 세션에 추가
+    db.commit()# commit로 db에 저장
+    db.refresh(new_memo) #refresh로 DB가 만든 id 를 채워넣기 (DB가 자동으로 매기는 번호)
+    return new_memo #response_model=MemoOut 이걸 json 형태로 바꿔준다.
 
 # ---------------------------------------------------------------
 # [STEP 5] 메모 목록   GET /memos/
@@ -117,8 +122,7 @@ def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------
 @app.get("/memos/", response_model=list[MemoOut])
 def list_memos(db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 5: 전체 메모 조회")
+    return db.query(Memo).all()
 
 
 # ---------------------------------------------------------------
@@ -129,8 +133,16 @@ def list_memos(db: Session = Depends(get_db)):
 # ---------------------------------------------------------------
 @app.put("/memos/{memo_id}", response_model=MemoOut)
 def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 6: 메모 수정")
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404, detail="메모를 찾을 수 없습니다")
+    if memo.title is not None:
+        db_memo.title = memo.title
+    if memo.content is not None:
+        db_memo.content = memo.content
+    db.commit()
+    db.refresh(db_memo)
+    return db_memo
 
 
 # ---------------------------------------------------------------
@@ -140,9 +152,13 @@ def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------
 @app.delete("/memos/{memo_id}")
 def delete_memo(memo_id: int, db: Session = Depends(get_db)):
-    # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 7: 메모 삭제")
-
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404)
+    if db_memo is not None:
+        db.delete(db_memo)
+    db.commit()
+    return {"message": "메모가 삭제되었습니다"}
 
 # ---------------------------------------------------------------
 # LAB 0 에서 만든 경로 (완성되어 있음)
